@@ -746,4 +746,465 @@
       ctx.fillStyle = side === "A" ? "#08080c" : "#00f0ff";
       ctx.fillText(side === "A" ? "濃厚豚骨拉麵" : "炸豬排咖哩飯", 400, 470);
 
-      applyPreviewImage(side, canvas.toDataURL("image
+      applyPreviewImage(side, canvas.toDataURL("image/jpeg", 0.85));
+      showToast(`已載入選項 ${side} 測試圖 (800×800)`);
+    }
+
+    function setQuickDeadline(minutesToAdd) {
+      const now = new Date(Date.now() + minutesToAdd * 60000);
+      const tzOffset = now.getTimezoneOffset() * 60000;
+      const localISOTime = new Date(now - tzOffset).toISOString().slice(0, 16);
+      document.getElementById("endTimeInput").value = localISOTime;
+    }
+
+    async function createPoll() {
+      const title = document.getElementById("pollTitleInput").value.trim();
+      const endTimeVal = document.getElementById("endTimeInput").value;
+
+      if (!title) return showToast("請先輸入投票題目！");
+      if (!imgBase64A || !imgBase64B) return showToast("請先拍攝或上傳 A、B 兩張照片！");
+      if (!endTimeVal) return showToast("請設定開票截止時間！");
+
+      const endTimestamp = new Date(endTimeVal).getTime();
+      if (endTimestamp <= Date.now()) {
+        return showToast("截止時間必須晚於現在時間！");
+      }
+
+      const btn = document.getElementById("createSubmitBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<span>正在上傳照片至雲端圖床...</span>`;
+
+      const generatedId = "P" + Date.now();
+      const pollPayload = {
+        action: "create",
+        pollId: generatedId,
+        poll: generatedId,
+        title: title,
+        question: title,
+        imageA: imgBase64A,
+        imageB: imgBase64B,
+        imgA: imgBase64A,
+        imgB: imgBase64B,
+        endTime: new Date(endTimeVal).toISOString(),
+        deadline: endTimestamp
+      };
+
+      try {
+        if (isDemoMode) {
+          const mockPoll = {
+            pollId: generatedId,
+            title,
+            imgA: imgBase64A,
+            imgB: imgBase64B,
+            votesA: 0,
+            votesB: 0,
+            status: "OPEN",
+            endTime: new Date(endTimeVal).toISOString()
+          };
+          localStorage.setItem("demo_poll_" + generatedId, JSON.stringify(mockPoll));
+          enterPollView(mockPoll);
+          showToast("[模擬模式] 投票建立成功！");
+        } else {
+          const res = await fetch(GAS_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(pollPayload)
+          });
+          const data = await res.json();
+
+          if (data.status === "error") {
+            throw new Error(data.message || "GAS 回傳錯誤");
+          }
+
+          const d = data.data || data;
+          const finalPollId = d.pollId || d.poll || generatedId;
+          const createdPoll = {
+            pollId: finalPollId,
+            title: title,
+            imgA: imgBase64A,
+            imgB: imgBase64B,
+            votesA: 0,
+            votesB: 0,
+            status: "OPEN",
+            endTime: new Date(endTimeVal).toISOString()
+          };
+
+          enterPollView(createdPoll);
+          showToast("投票已建立！照片已存入 Google Drive，複製連結傳給朋友吧！");
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("雲端連線異常：" + err.message + "（可點擊右上角切換「模擬測試模式」體驗）");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>產生專屬投票連結</span>`;
+      }
+    }
+
+    function jumpToPoll() {
+      const id = document.getElementById("jumpPollIdInput").value.trim();
+      if (!id) return showToast("請輸入 Poll ID");
+      loadPoll(id);
+    }
+
+    async function loadPoll(pollId) {
+      showToast("正在讀取投票資料...");
+      try {
+        if (isDemoMode || localStorage.getItem("demo_poll_" + pollId)) {
+          const saved = JSON.parse(localStorage.getItem("demo_poll_" + pollId));
+          if (!saved) throw new Error("找不到此模擬投票 ID");
+          enterPollView(saved);
+          hideToast();
+          return;
+        }
+
+        const url = `${GAS_API_URL}?action=get&poll=${encodeURIComponent(pollId)}&pollId=${encodeURIComponent(pollId)}`;
+        const res = await fetch(url);
+        const raw = await res.json();
+        const d = raw.data || raw;
+
+        if (!d || raw.status === "error") {
+          throw new Error(raw.message || "找不到該投票資料");
+        }
+
+        let rawImgA = "";
+        let rawImgB = "";
+        if (Array.isArray(d)) {
+          rawImgA = d[2] || "";
+          rawImgB = d[3] || "";
+        } else {
+          rawImgA = d.imgA || d.imageA || d.photoA || d.urlA || d.optionA || d.img1 || "";
+          rawImgB = d.imgB || d.imageB || d.photoB || d.urlB || d.optionB || d.img2 || "";
+        }
+
+        const normalized = Array.isArray(d) ? {
+          pollId: d[0] || pollId,
+          title: d[1] || "未命名投票",
+          imgA: normalizeDriveImage(rawImgA),
+          imgB: normalizeDriveImage(rawImgB),
+          votesA: Number(d[4] || 0),
+          votesB: Number(d[5] || 0),
+          status: String(d[6] || "OPEN").toUpperCase(),
+          endTime: d[7]
+        } : {
+          pollId: d.pollId || d.id || pollId,
+          title: d.title || d.question || "未命名投票",
+          imgA: normalizeDriveImage(rawImgA),
+          imgB: normalizeDriveImage(rawImgB),
+          votesA: Number(d.votesA || d.countA || 0),
+          votesB: Number(d.votesB || d.countB || 0),
+          status: String(d.status || "OPEN").toUpperCase(),
+          endTime: d.endTime || d.deadline
+        };
+
+        enterPollView(normalized);
+        hideToast();
+      } catch (err) {
+        console.error(err);
+        showToast("讀取失敗：" + err.message);
+      }
+    }
+
+    function extractDriveFileId(url) {
+      if (!url || typeof url !== "string") return null;
+      const patterns = [
+        /[?&]id=([-\w]{20,})/,
+        /\/d\/([-\w]{20,})/,
+        /\/file\/d\/([-\w]{20,})/
+      ];
+      for (const p of patterns) {
+        const m = url.match(p);
+        if (m && m[1]) return m[1];
+      }
+      return null;
+    }
+
+    function normalizeDriveImage(url) {
+      if (!url) return "";
+      if (url.startsWith("data:image")) return url;
+      const fileId = extractDriveFileId(url);
+      if (fileId) {
+        return `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`;
+      }
+      return url;
+    }
+
+    function handlePollImageError(imgEl, side) {
+      const attempt = Number(imgEl.dataset.retry || 0);
+      const fileId = extractDriveFileId(imgEl.src);
+
+      if (fileId && attempt === 0) {
+        imgEl.dataset.retry = "1";
+        imgEl.src = `https://lh3.googleusercontent.com/d/${fileId}=s800`;
+        return;
+      }
+      if (fileId && attempt === 1) {
+        imgEl.dataset.retry = "2";
+        imgEl.src = `https://drive.google.com/uc?export=view&id=${fileId}`;
+        return;
+      }
+
+      const loadingEl = document.getElementById("imgLoading" + side);
+      if (loadingEl) loadingEl.classList.add("hidden");
+      imgEl.onerror = null;
+      imgEl.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+          <rect width="800" height="800" fill="#130924"/>
+          <text x="400" y="370" fill="#ff1e38" font-family="sans-serif" font-size="48" font-weight="900" text-anchor="middle">OPTION ${side}</text>
+          <text x="400" y="435" fill="#ffffff" font-family="sans-serif" font-size="26" text-anchor="middle">雲端圖片權限未公開或網址無效</text>
+        </svg>`
+      )}`;
+    }
+
+    function enterPollView(poll) {
+      currentPoll = poll;
+
+      try {
+        const newUrl = `${window.location.pathname}?poll=${poll.pollId}`;
+        window.history.pushState({ pollId: poll.pollId }, "", newUrl);
+      } catch (e) {}
+
+      const baseUrl = window.location.href.split("?")[0];
+      document.getElementById("shareUrlDisplay").value = `${baseUrl}?poll=${poll.pollId}`;
+
+      document.getElementById("createView").classList.add("hidden");
+      document.getElementById("pollView").classList.remove("hidden");
+
+      renderPollState();
+      startCountdown();
+    }
+
+    function switchToCreate() {
+      if (countdownTimer) clearInterval(countdownTimer);
+      currentPoll = null;
+      try {
+        window.history.pushState({}, "", window.location.pathname);
+      } catch (e) {}
+      document.getElementById("pollView").classList.add("hidden");
+      document.getElementById("createView").classList.remove("hidden");
+    }
+
+    function renderPollState() {
+      if (!currentPoll) return;
+
+      document.getElementById("pollIdTag").textContent = `#${currentPoll.pollId}`;
+      document.getElementById("displayPollTitle").textContent = currentPoll.title;
+
+      const imgElA = document.getElementById("pollImgA");
+      const imgElB = document.getElementById("pollImgB");
+      imgElA.dataset.retry = "0";
+      imgElB.dataset.retry = "0";
+      document.getElementById("imgLoadingA").classList.remove("hidden");
+      document.getElementById("imgLoadingB").classList.remove("hidden");
+      imgElA.src = currentPoll.imgA;
+      imgElB.src = currentPoll.imgB;
+
+      const endDate = new Date(currentPoll.endTime);
+      document.getElementById("deadlineLabel").textContent =
+        `截止時間：${endDate.toLocaleString("zh-TW", { hour12: false })}`;
+
+      const isClosed = currentPoll.status === "CLOSED" || Date.now() >= endDate.getTime();
+      const myChoice = localStorage.getItem("voted_" + currentPoll.pollId);
+
+      document.getElementById("votedTagA").classList.toggle("hidden", myChoice !== "A");
+      document.getElementById("votedTagB").classList.toggle("hidden", myChoice !== "B");
+
+      if (isClosed) {
+        currentPoll.status = "CLOSED";
+        document.getElementById("pollStatusBadge").textContent = "CLOSED 已鎖定開票";
+        document.getElementById("pollStatusBadge").className = "px-3 py-1 text-xs font-black bg-purple-700 text-white border border-white";
+        document.getElementById("countdownDisplay").textContent = "00:00:00";
+
+        document.getElementById("votePromptA").textContent = "投票已結束";
+        document.getElementById("votePromptB").textContent = "投票已結束";
+
+        const total = currentPoll.votesA + currentPoll.votesB;
+        const pctA = total === 0 ? 0 : Math.round((currentPoll.votesA / total) * 100);
+        const pctB = total === 0 ? 0 : 100 - pctA;
+
+        document.getElementById("resultBarA").classList.remove("hidden");
+        document.getElementById("resultBarB").classList.remove("hidden");
+
+        document.getElementById("percentA").textContent = `${pctA}%`;
+        document.getElementById("countA").textContent = `${currentPoll.votesA} 票`;
+        document.getElementById("fillA").style.width = `${pctA}%`;
+
+        document.getElementById("percentB").textContent = `${pctB}%`;
+        document.getElementById("countB").textContent = `${currentPoll.votesB} 票`;
+        document.getElementById("fillB").style.width = `${pctB}%`;
+
+        document.getElementById("winnerBadgeA").classList.toggle("hidden", !(currentPoll.votesA > currentPoll.votesB));
+        document.getElementById("winnerBadgeB").classList.toggle("hidden", !(currentPoll.votesB > currentPoll.votesA));
+      } else {
+        document.getElementById("pollStatusBadge").textContent = "● LIVE 投票進行中";
+        document.getElementById("pollStatusBadge").className = "px-3 py-1 text-xs font-black bg-[#ff1e38] text-white border border-white animate-pulse";
+        document.getElementById("resultBarA").classList.add("hidden");
+        document.getElementById("resultBarB").classList.add("hidden");
+        document.getElementById("winnerBadgeA").classList.add("hidden");
+        document.getElementById("winnerBadgeB").classList.add("hidden");
+
+        document.getElementById("votePromptA").textContent = myChoice ? "已鎖定選擇" : "點擊投 A 票";
+        document.getElementById("votePromptB").textContent = myChoice ? "已鎖定選擇" : "點擊投 B 票";
+      }
+    }
+
+    function startCountdown() {
+      if (countdownTimer) clearInterval(countdownTimer);
+
+      function tick() {
+        if (!currentPoll) return;
+        const diff = new Date(currentPoll.endTime).getTime() - Date.now();
+
+        if (diff <= 0 || currentPoll.status === "CLOSED") {
+          clearInterval(countdownTimer);
+          if (currentPoll.status !== "CLOSED") {
+            currentPoll.status = "CLOSED";
+            renderPollState();
+            showToast("時間到！系統已自動鎖定並公布開票結果！");
+            refreshPollData();
+          }
+          return;
+        }
+
+        const hrs = Math.floor(diff / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        const secs = Math.floor((diff % 60000) / 1000);
+        document.getElementById("countdownDisplay").textContent =
+          `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      }
+
+      tick();
+      countdownTimer = setInterval(tick, 1000);
+    }
+
+    async function castVote(choice) {
+      if (!currentPoll) return;
+      if (currentPoll.status === "CLOSED" || Date.now() >= new Date(currentPoll.endTime).getTime()) {
+        return showToast("投票已截止開票，無法再投票囉！");
+      }
+
+      const votedKey = "voted_" + currentPoll.pollId;
+      if (localStorage.getItem(votedKey)) {
+        return showToast("你已經投過票囉！靜待倒數結束自動開票。");
+      }
+
+      const cardEl = document.getElementById(choice === "A" ? "cardOptionA" : "cardOptionB");
+      const rect = cardEl.getBoundingClientRect();
+      window.shootWebTo(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+      localStorage.setItem(votedKey, choice);
+      if (choice === "A") currentPoll.votesA += 1;
+      if (choice === "B") currentPoll.votesB += 1;
+      renderPollState();
+      showToast(`已成功投給選項 ${choice}！時間一到將自動開票。`);
+
+      try {
+        if (isDemoMode || localStorage.getItem("demo_poll_" + currentPoll.pollId)) {
+          localStorage.setItem("demo_poll_" + currentPoll.pollId, JSON.stringify(currentPoll));
+          return;
+        }
+
+        await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "vote",
+            pollId: currentPoll.pollId,
+            poll: currentPoll.pollId,
+            choice: choice,
+            option: choice
+          })
+        });
+      } catch (err) {
+        console.error("Vote sync error:", err);
+      }
+    }
+
+    async function refreshPollData() {
+      if (!currentPoll) return;
+      await loadPoll(currentPoll.pollId);
+      showToast("已同步最新雲端資料");
+    }
+
+    function openAdminModal() {
+      const hasPoll = Boolean(currentPoll);
+      document.getElementById("adminActiveControls").classList.toggle("hidden", !hasPoll);
+      document.getElementById("adminNoPollNotice").classList.toggle("hidden", hasPoll);
+      document.getElementById("adminModal").classList.remove("hidden");
+    }
+
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.add("hidden");
+    }
+
+    async function forceRevealResults() {
+      if (!currentPoll) return;
+      closeAdminModal();
+
+      currentPoll.status = "CLOSED";
+      renderPollState();
+      showToast("房主已啟動提前開票！結果正式揭曉！");
+
+      try {
+        if (isDemoMode || localStorage.getItem("demo_poll_" + currentPoll.pollId)) {
+          localStorage.setItem("demo_poll_" + currentPoll.pollId, JSON.stringify(currentPoll));
+          return;
+        }
+
+        await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "close",
+            pollId: currentPoll.pollId,
+            poll: currentPoll.pollId,
+            status: "CLOSED"
+          })
+        });
+        await loadPoll(currentPoll.pollId);
+      } catch (err) {
+        console.error("Close poll error:", err);
+      }
+    }
+
+    function resetLocalVoteForTest() {
+      if (!currentPoll) return;
+      localStorage.removeItem("voted_" + currentPoll.pollId);
+      closeAdminModal();
+      renderPollState();
+      showToast("已清除本機投票鎖定，可再次測試投票！");
+    }
+
+    function copyShareLink() {
+      const input = document.getElementById("shareUrlDisplay");
+      input.select();
+      navigator.clipboard?.writeText(input.value);
+      showToast("已複製專屬投票連結！");
+    }
+
+    function toggleDemoMode() {
+      isDemoMode = !isDemoMode;
+      const btn = document.getElementById("demoModeBtn");
+      if (isDemoMode) {
+        btn.textContent = "本地模擬模式";
+        btn.className = "text-xs font-bold px-2.5 py-1.5 border-2 border-cyan-300 bg-cyan-950/80 text-cyan-200 transition";
+        showToast("已切換為「本地模擬模式」：資料暫存於瀏覽器，適合快速測試。");
+      } else {
+        btn.textContent = "雲端 GAS 模式";
+        btn.className = "text-xs font-bold px-2.5 py-1.5 border-2 border-purple-400/70 bg-purple-950/70 text-purple-200 hover:border-white transition";
+        showToast("已切換回「雲端 GAS 模式」：直接連線至 Google Apps Script。");
+      }
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById("toastBanner");
+      document.getElementById("toastText").textContent = msg;
+      banner.classList.remove("hidden");
+    }
+
+    function hideToast() {
+      document.getElementById("toastBanner").classList.add("hidden");
+    }
+  </script>
+</body>
+</html>
