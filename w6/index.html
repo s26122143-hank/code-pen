@@ -144,11 +144,9 @@
       cursor: not-allowed;
     }
 
-    /* 1:1 正方形拍照框（使用 label 原生觸發手機相機） */
+    /* 1:1 正方形拍照框 */
     .photo-box {
-      display: flex;
       aspect-ratio: 1 / 1;
-      width: 100%;
       background:
         linear-gradient(135deg, rgba(255, 30, 56, 0.12) 0%, rgba(147, 51, 234, 0.18) 100%),
         #0d0d14;
@@ -219,6 +217,7 @@
   <div id="adminEasterEgg" class="hanging-spider group" title="🕷️ 房主秘密通道">
     <div class="spider-thread group-hover:h-12 transition-all duration-200"></div>
     <div class="w-10 h-10 rounded-full bg-[#09090d] border-2 border-white flex items-center justify-center shadow-[0_0_12px_rgba(255,30,56,0.85)]">
+      <!-- 邁爾斯塗鴉風蜘蛛 SVG -->
       <svg class="w-6 h-6 text-[#ff1e38] group-hover:text-white transition-colors" viewBox="0 0 24 24" fill="currentColor">
         <path d="M12 2L9.5 6.5L5 4L7 9L2 10L6.5 13L3 18L8.5 16.5L12 22L15.5 16.5L21 18L17.5 13L22 10L17 9L19 4L14.5 6.5L12 2ZM12 8.5C13.38 8.5 14.5 9.84 14.5 11.5C14.5 13.16 13.38 14.5 12 14.5C10.62 14.5 9.5 13.16 9.5 11.5C9.5 9.84 10.62 8.5 12 8.5Z"/>
       </svg>
@@ -245,6 +244,7 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <!-- 本地模擬測試開關（方便在 CodePen 離線或免寫入試算表時快速體驗） -->
         <button id="demoModeBtn" onclick="toggleDemoMode()"
           class="text-xs font-bold px-2.5 py-1.5 border-2 border-purple-400/70 bg-purple-950/70 text-purple-200 hover:border-white transition">
           ☁️ 雲端 GAS 模式
@@ -287,58 +287,49 @@
           <div>
             <div class="flex items-center justify-between mb-2">
               <span class="spider-font text-xl text-[#ff1e38] tracking-wider">OPTION A // 紅方選手</span>
-              <div class="flex items-center gap-2">
-                <label for="albumA" class="text-[11px] text-cyan-300 underline cursor-pointer hover:text-white">從相簿選</label>
-                <button type="button" onclick="loadSamplePhoto('A')" class="text-[11px] text-purple-300 underline hover:text-white">
-                  測試圖
-                </button>
-              </div>
+              <button type="button" onclick="loadSamplePhoto('A')" class="text-[11px] text-purple-300 underline hover:text-white">
+                測試範例圖
+              </button>
             </div>
-            <!-- 直接使用 label 綁定相機 input，確保手機點擊必定喚起相機 -->
-            <label for="cameraA" id="boxA" class="photo-box flex-col items-center justify-center text-center p-4">
+            <div id="boxA" class="photo-box flex flex-col items-center justify-center text-center p-4" onclick="document.getElementById('fileA').click()">
               <img id="previewA" class="hidden absolute inset-0 w-full h-full object-cover" alt="選項A預覽" />
               <div id="placeholderA" class="space-y-2 pointer-events-none">
                 <div class="w-12 h-12 mx-auto rounded-full bg-[#ff1e38]/20 border-2 border-[#ff1e38] flex items-center justify-center text-2xl">
                   📷
                 </div>
-                <p class="font-black text-sm text-white">點擊直接開啟相機拍照</p>
+                <p class="font-black text-sm text-white">點擊拍照或選取照片</p>
                 <p class="text-xs text-purple-300">自動裁切 1:1 正方形 (800px)</p>
               </div>
               <span id="badgeA" class="hidden absolute bottom-2 right-2 bg-black/85 border border-white text-[10px] font-bold px-2 py-0.5 text-cyan-300">
                 800×800 READY
               </span>
-            </label>
-            <!-- 手機相機專用 (capture="environment") + 相簿專用雙軌 -->
-            <input id="cameraA" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'A')" />
-            <input id="albumA" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'A')" />
+            </div>
+            <!-- 支援手機直接拍照或從相簿選圖 -->
+            <input id="fileA" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'A')" />
           </div>
 
           <!-- 選項 B -->
           <div>
             <div class="flex items-center justify-between mb-2">
               <span class="spider-font text-xl text-cyan-300 tracking-wider">OPTION B // 藍方選手</span>
-              <div class="flex items-center gap-2">
-                <label for="albumB" class="text-[11px] text-cyan-300 underline cursor-pointer hover:text-white">從相簿選</label>
-                <button type="button" onclick="loadSamplePhoto('B')" class="text-[11px] text-purple-300 underline hover:text-white">
-                  測試圖
-                </button>
-              </div>
+              <button type="button" onclick="loadSamplePhoto('B')" class="text-[11px] text-purple-300 underline hover:text-white">
+                測試範例圖
+              </button>
             </div>
-            <label for="cameraB" id="boxB" class="photo-box flex-col items-center justify-center text-center p-4">
+            <div id="boxB" class="photo-box flex flex-col items-center justify-center text-center p-4" onclick="document.getElementById('fileB').click()">
               <img id="previewB" class="hidden absolute inset-0 w-full h-full object-cover" alt="選項B預覽" />
               <div id="placeholderB" class="space-y-2 pointer-events-none">
                 <div class="w-12 h-12 mx-auto rounded-full bg-cyan-400/20 border-2 border-cyan-300 flex items-center justify-center text-2xl">
                   📸
                 </div>
-                <p class="font-black text-sm text-white">點擊直接開啟相機拍照</p>
+                <p class="font-black text-sm text-white">點擊拍照或選取照片</p>
                 <p class="text-xs text-purple-300">自動裁切 1:1 正方形 (800px)</p>
               </div>
               <span id="badgeB" class="hidden absolute bottom-2 right-2 bg-black/85 border border-white text-[10px] font-bold px-2 py-0.5 text-cyan-300">
                 800×800 READY
               </span>
-            </label>
-            <input id="cameraB" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'B')" />
-            <input id="albumB" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'B')" />
+            </div>
+            <input id="fileB" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'B')" />
           </div>
         </div>
 
@@ -439,12 +430,8 @@
               🕸️ 你投了這張
             </div>
 
-            <div class="aspect-square w-full bg-[#13131d] relative overflow-hidden flex items-center justify-center">
-              <span id="imgLoadingA" class="text-xs text-purple-300 font-bold animate-pulse">🕷️ 照片載入中...</span>
-              <img id="pollImgA" src="" alt="選項 A" referrerpolicy="no-referrer"
-                onload="document.getElementById('imgLoadingA').classList.add('hidden')"
-                onerror="handlePollImageError(this, 'A')"
-                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div class="aspect-square w-full bg-black relative overflow-hidden">
+              <img id="pollImgA" src="" alt="選項 A" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
             </div>
 
             <div class="p-4 border-t-3 border-white bg-[#101018]">
@@ -478,12 +465,8 @@
               🕸️ 你投了這張
             </div>
 
-            <div class="aspect-square w-full bg-[#13131d] relative overflow-hidden flex items-center justify-center">
-              <span id="imgLoadingB" class="text-xs text-purple-300 font-bold animate-pulse">🕷️ 照片載入中...</span>
-              <img id="pollImgB" src="" alt="選項 B" referrerpolicy="no-referrer"
-                onload="document.getElementById('imgLoadingB').classList.add('hidden')"
-                onerror="handlePollImageError(this, 'B')"
-                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div class="aspect-square w-full bg-black relative overflow-hidden">
+              <img id="pollImgB" src="" alt="選項 B" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
             </div>
 
             <div class="p-4 border-t-3 border-white bg-[#101018]">
@@ -539,4 +522,670 @@
           class="comic-btn-red w-full py-3 spider-font text-2xl tracking-wider">
           ⚡ 立即提前結束並開票！
         </button>
-        <button onclick
+        <button onclick="resetLocalVoteForTest()"
+          class="w-full py-2 border-2 border-purple-400 text-purple-200 text-xs font-bold hover:bg-purple-900/50">
+          🧪 清除本機投票紀錄（方便同一支手機重複測試）
+        </button>
+      </div>
+
+      <div id="adminNoPollNotice" class="hidden text-sm text-amber-300 font-bold bg-amber-950/50 border border-amber-400 p-3">
+        目前尚未進入任何投票頁面，請先建立或開啟一個投票後再使用提前開票功能。
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- JAVASCRIPT 核心邏輯                        -->
+  <!-- ========================================== -->
+  <script>
+    // ==========================================
+    // 1. GAS API 設定 (已更新為最新部署網址)
+    // ==========================================
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzbhwSkDREllIc-4xL2COYtQRE9GJEyO2RDjPGC42mrTNVBcN-AyxlZJXI1tPPCmy56/exec";
+
+    // 狀態管理
+    let isDemoMode = false;
+    let imgBase64A = "";
+    let imgBase64B = "";
+    let currentPoll = null;
+    let countdownTimer = null;
+
+    // 初始化
+    window.addEventListener("DOMContentLoaded", () => {
+      initSpiderWebCanvas();
+      setQuickDeadline(30); // 預設 30 分鐘後開票
+
+      // 綁定右上角隱藏彩蛋
+      document.getElementById("adminEasterEgg").addEventListener("click", openAdminModal);
+
+      // 檢查網址是否有 ?poll=P...
+      const params = new URLSearchParams(window.location.search);
+      const pollId = params.get("poll");
+      if (pollId) {
+        loadPoll(pollId);
+      }
+    });
+
+    // ==========================================
+    // 2. 互動式拉蜘蛛絲物理引擎 (Canvas)
+    // ==========================================
+    function initSpiderWebCanvas() {
+      const canvas = document.getElementById("webCanvas");
+      const ctx = canvas.getContext("2d");
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+
+      window.addEventListener("resize", () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const webs = [];
+      let pointer = { x: width / 2, y: height / 2, active: false, anchorX: 0, anchorY: 0 };
+
+      function getNearestCorner(x, y) {
+        const corners = [
+          { x: 0, y: 0 },
+          { x: width, y: 0 },
+          { x: 0, y: height * 0.4 },
+          { x: width, y: height * 0.4 }
+        ];
+        let best = corners[0];
+        let minDist = Infinity;
+        for (const c of corners) {
+          const d = Math.hypot(c.x - x, c.y - y);
+          if (d < minDist) {
+            minDist = d;
+            best = c;
+          }
+        }
+        return best;
+      }
+
+      window.shootWebTo = function(targetX, targetY) {
+        const anchor = getNearestCorner(targetX, targetY);
+        webs.push({
+          x1: anchor.x,
+          y1: anchor.y,
+          x2: targetX,
+          y2: targetY,
+          progress: 0,
+          alpha: 1.0,
+          wobble: 18
+        });
+      };
+
+      window.addEventListener("pointermove", (e) => {
+        if (!pointer.active) {
+          const corner = getNearestCorner(e.clientX, e.clientY);
+          pointer.anchorX = corner.x;
+          pointer.anchorY = corner.y;
+        }
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+      });
+
+      window.addEventListener("pointerdown", (e) => {
+        const corner = getNearestCorner(e.clientX, e.clientY);
+        pointer.anchorX = corner.x;
+        pointer.anchorY = corner.y;
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+        window.shootWebTo(e.clientX, e.clientY);
+      });
+
+      window.addEventListener("pointerleave", () => {
+        pointer.active = false;
+      });
+
+      function drawWebStrand(x1, y1, x2, y2, alpha, wobbleOffset = 0, withImpactNode = false) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = "#ffffff";
+        ctx.shadowColor = "#ffffff";
+        ctx.shadowBlur = 8;
+        ctx.lineWidth = 1.6;
+
+        const midX = (x1 + x2) / 2;
+        const midY = (y1 + y2) / 2 + wobbleOffset;
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(midX, midY, x2, y2);
+        ctx.stroke();
+
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(midX + 6, midY - 6, x2, y2);
+        ctx.stroke();
+
+        if (withImpactNode) {
+          ctx.beginPath();
+          ctx.arc(x2, y2, 7, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let i = 0; i < 6; i++) {
+            const angle = (Math.PI * 2 * i) / 6;
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 + Math.cos(angle) * 14, y2 + Math.sin(angle) * 14);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+
+        if (pointer.active) {
+          const wave = Math.sin(Date.now() * 0.015) * 6;
+          drawWebStrand(pointer.anchorX, pointer.anchorY, pointer.x, pointer.y, 0.55, wave, false);
+        }
+
+        for (let i = webs.length - 1; i >= 0; i--) {
+          const w = webs[i];
+          w.progress = Math.min(1, w.progress + 0.18);
+          w.wobble *= 0.85;
+          if (w.progress >= 1) {
+            w.alpha -= 0.016;
+          }
+          const curX = w.x1 + (w.x2 - w.x1) * w.progress;
+          const curY = w.y1 + (w.y2 - w.y1) * w.progress;
+          drawWebStrand(w.x1, w.y1, curX, curY, Math.max(0, w.alpha), Math.sin(Date.now() * 0.03) * w.wobble, w.progress >= 1);
+
+          if (w.alpha <= 0) {
+            webs.splice(i, 1);
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+
+    // ==========================================
+    // 3. 圖片 1:1 自動裁切 + 800px 壓縮 (Canvas)
+    // ==========================================
+    function handleImageUpload(event, side) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const targetSize = 800;
+          const canvas = document.createElement("canvas");
+          canvas.width = targetSize;
+          canvas.height = targetSize;
+          const ctx = canvas.getContext("2d");
+
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, targetSize, targetSize);
+
+          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          applyPreviewImage(side, compressedDataUrl);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyPreviewImage(side, dataUrl) {
+      if (side === "A") {
+        imgBase64A = dataUrl;
+        document.getElementById("previewA").src = dataUrl;
+        document.getElementById("previewA").classList.remove("hidden");
+        document.getElementById("placeholderA").classList.add("hidden");
+        document.getElementById("badgeA").classList.remove("hidden");
+      } else {
+        imgBase64B = dataUrl;
+        document.getElementById("previewB").src = dataUrl;
+        document.getElementById("previewB").classList.remove("hidden");
+        document.getElementById("placeholderB").classList.add("hidden");
+        document.getElementById("badgeB").classList.remove("hidden");
+      }
+    }
+
+    function loadSamplePhoto(side) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 800;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = side === "A" ? "#ff1e38" : "#1e0b36";
+      ctx.fillRect(0, 0, 800, 800);
+
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      for (let x = 20; x < 800; x += 40) {
+        for (let y = 20; y < 800; y += 40) {
+          ctx.beginPath();
+          ctx.arc(x, y, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 110px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(side === "A" ? "OPTION A" : "OPTION B", 400, 380);
+      ctx.font = "700 44px sans-serif";
+      ctx.fillStyle = side === "A" ? "#08080c" : "#00f0ff";
+      ctx.fillText(side === "A" ? "🍜 濃厚豚骨拉麵" : "🍛 炸豬排咖哩飯", 400, 470);
+
+      applyPreviewImage(side, canvas.toDataURL("image/jpeg", 0.85));
+      showToast(`已載入選項 ${side} 測試圖 (800×800)`);
+    }
+
+    // ==========================================
+    // 4. 時間格式化與快捷設定
+    // ==========================================
+    function setQuickDeadline(minutesToAdd) {
+      const now = new Date(Date.now() + minutesToAdd * 60000);
+      const tzOffset = now.getTimezoneOffset() * 60000;
+      const localISOTime = new Date(now - tzOffset).toISOString().slice(0, 16);
+      document.getElementById("endTimeInput").value = localISOTime;
+    }
+
+    // ==========================================
+    // 5. 建立投票 (POST 到 GAS 或本地模擬)
+    // ==========================================
+    async function createPoll() {
+      const title = document.getElementById("pollTitleInput").value.trim();
+      const endTimeVal = document.getElementById("endTimeInput").value;
+
+      if (!title) return showToast("⚠️ 請先輸入投票題目！");
+      if (!imgBase64A || !imgBase64B) return showToast("⚠️ 請先拍攝或上傳 A、B 兩張照片！");
+      if (!endTimeVal) return showToast("⚠️ 請設定開票截止時間！");
+
+      const endTimestamp = new Date(endTimeVal).getTime();
+      if (endTimestamp <= Date.now()) {
+        return showToast("⚠️ 截止時間必須晚於現在時間！");
+      }
+
+      const btn = document.getElementById("createSubmitBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<span>🕸️ 正在上傳照片至雲端圖床...</span>`;
+
+      const generatedId = "P" + Date.now();
+      const pollPayload = {
+        action: "create",
+        pollId: generatedId,
+        poll: generatedId,
+        title: title,
+        question: title,
+        imageA: imgBase64A,
+        imageB: imgBase64B,
+        endTime: new Date(endTimeVal).toISOString(),
+        deadline: endTimestamp
+      };
+
+      try {
+        if (isDemoMode) {
+          const mockPoll = {
+            pollId: generatedId,
+            title,
+            imgA: imgBase64A,
+            imgB: imgBase64B,
+            votesA: 0,
+            votesB: 0,
+            status: "OPEN",
+            endTime: new Date(endTimeVal).toISOString()
+          };
+          localStorage.setItem("demo_poll_" + generatedId, JSON.stringify(mockPoll));
+          enterPollView(mockPoll);
+          showToast("✅ [模擬模式] 投票建立成功！");
+        } else {
+          const res = await fetch(GAS_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(pollPayload)
+          });
+          const data = await res.json();
+
+          if (data.status === "error") {
+            throw new Error(data.message || "GAS 回傳錯誤");
+          }
+
+          const finalPollId = data.pollId || data.poll || (data.data && data.data.pollId) || generatedId;
+          const createdPoll = {
+            pollId: finalPollId,
+            title: title,
+            imgA: normalizeDriveImage((data.data && data.data.imgA) || data.imgA) || imgBase64A,
+            imgB: normalizeDriveImage((data.data && data.data.imgB) || data.imgB) || imgBase64B,
+            votesA: 0,
+            votesB: 0,
+            status: "OPEN",
+            endTime: new Date(endTimeVal).toISOString()
+          };
+
+          enterPollView(createdPoll);
+          showToast("🎉 投票已建立！照片已存入 Google Drive，複製連結傳給朋友吧！");
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("❌ 雲端連線異常：" + err.message + "（可點擊右上角切換「模擬測試模式」體驗）");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>🕸️ 產生專屬投票連結</span>`;
+      }
+    }
+
+    // ==========================================
+    // 6. 載入投票與即時倒數開票邏輯
+    // ==========================================
+    function jumpToPoll() {
+      const id = document.getElementById("jumpPollIdInput").value.trim();
+      if (!id) return showToast("請輸入 Poll ID");
+      loadPoll(id);
+    }
+
+    async function loadPoll(pollId) {
+      showToast("🕸️ 正在讀取投票資料...");
+      try {
+        if (isDemoMode || localStorage.getItem("demo_poll_" + pollId)) {
+          const saved = JSON.parse(localStorage.getItem("demo_poll_" + pollId));
+          if (!saved) throw new Error("找不到此模擬投票 ID");
+          enterPollView(saved);
+          hideToast();
+          return;
+        }
+
+        const url = `${GAS_API_URL}?action=get&poll=${encodeURIComponent(pollId)}&pollId=${encodeURIComponent(pollId)}`;
+        const res = await fetch(url);
+        const raw = await res.json();
+        const d = raw.data || raw;
+
+        if (!d || raw.status === "error") {
+          throw new Error(raw.message || "找不到該投票資料");
+        }
+
+        const normalized = {
+          pollId: d.pollId || d.id || pollId,
+          title: d.title || d.question || "未命名投票",
+          imgA: normalizeDriveImage(d.imgA || d.imageA || d.optionA),
+          imgB: normalizeDriveImage(d.imgB || d.imageB || d.optionB),
+          votesA: Number(d.votesA || d.countA || 0),
+          votesB: Number(d.votesB || d.countB || 0),
+          status: (d.status || "OPEN").toUpperCase(),
+          endTime: d.endTime || d.deadline
+        };
+
+        enterPollView(normalized);
+        hideToast();
+      } catch (err) {
+        console.error(err);
+        showToast("❌ 讀取失敗：" + err.message);
+      }
+    }
+
+    function normalizeDriveImage(url) {
+      if (!url) return "";
+      if (url.startsWith("data:image")) return url;
+      const match = url.match(/[-\w]{25,}/);
+      if (url.includes("drive.google.com") && match) {
+        return `https://lh3.googleusercontent.com/d/${match[0]}=s800`;
+      }
+      return url;
+    }
+
+    function enterPollView(poll) {
+      currentPoll = poll;
+
+      try {
+        const newUrl = `${window.location.pathname}?poll=${poll.pollId}`;
+        window.history.pushState({ pollId: poll.pollId }, "", newUrl);
+      } catch (e) {}
+
+      const baseUrl = window.location.href.split("?")[0];
+      document.getElementById("shareUrlDisplay").value = `${baseUrl}?poll=${poll.pollId}`;
+
+      document.getElementById("createView").classList.add("hidden");
+      document.getElementById("pollView").classList.remove("hidden");
+
+      renderPollState();
+      startCountdown();
+    }
+
+    function switchToCreate() {
+      if (countdownTimer) clearInterval(countdownTimer);
+      currentPoll = null;
+      try {
+        window.history.pushState({}, "", window.location.pathname);
+      } catch (e) {}
+      document.getElementById("pollView").classList.add("hidden");
+      document.getElementById("createView").classList.remove("hidden");
+    }
+
+    function renderPollState() {
+      if (!currentPoll) return;
+
+      document.getElementById("pollIdTag").textContent = `#${currentPoll.pollId}`;
+      document.getElementById("displayPollTitle").textContent = currentPoll.title;
+      document.getElementById("pollImgA").src = currentPoll.imgA;
+      document.getElementById("pollImgB").src = currentPoll.imgB;
+
+      const endDate = new Date(currentPoll.endTime);
+      document.getElementById("deadlineLabel").textContent =
+        `截止時間：${endDate.toLocaleString("zh-TW", { hour12: false })}`;
+
+      const isClosed = currentPoll.status === "CLOSED" || Date.now() >= endDate.getTime();
+      const myChoice = localStorage.getItem("voted_" + currentPoll.pollId);
+
+      document.getElementById("votedTagA").classList.toggle("hidden", myChoice !== "A");
+      document.getElementById("votedTagB").classList.toggle("hidden", myChoice !== "B");
+
+      if (isClosed) {
+        currentPoll.status = "CLOSED";
+        document.getElementById("pollStatusBadge").textContent = "🔒 CLOSED 已鎖定開票";
+        document.getElementById("pollStatusBadge").className = "px-3 py-1 text-xs font-black bg-purple-700 text-white border border-white";
+        document.getElementById("countdownDisplay").textContent = "00:00:00";
+
+        document.getElementById("votePromptA").textContent = "投票已結束";
+        document.getElementById("votePromptB").textContent = "投票已結束";
+
+        const total = currentPoll.votesA + currentPoll.votesB;
+        const pctA = total === 0 ? 0 : Math.round((currentPoll.votesA / total) * 100);
+        const pctB = total === 0 ? 0 : 100 - pctA;
+
+        document.getElementById("resultBarA").classList.remove("hidden");
+        document.getElementById("resultBarB").classList.remove("hidden");
+
+        document.getElementById("percentA").textContent = `${pctA}%`;
+        document.getElementById("countA").textContent = `${currentPoll.votesA} 票`;
+        document.getElementById("fillA").style.width = `${pctA}%`;
+
+        document.getElementById("percentB").textContent = `${pctB}%`;
+        document.getElementById("countB").textContent = `${currentPoll.votesB} 票`;
+        document.getElementById("fillB").style.width = `${pctB}%`;
+
+        document.getElementById("winnerBadgeA").classList.toggle("hidden", !(currentPoll.votesA > currentPoll.votesB));
+        document.getElementById("winnerBadgeB").classList.toggle("hidden", !(currentPoll.votesB > currentPoll.votesA));
+      } else {
+        document.getElementById("pollStatusBadge").textContent = "● LIVE 投票進行中";
+        document.getElementById("pollStatusBadge").className = "px-3 py-1 text-xs font-black bg-[#ff1e38] text-white border border-white animate-pulse";
+        document.getElementById("resultBarA").classList.add("hidden");
+        document.getElementById("resultBarB").classList.add("hidden");
+        document.getElementById("winnerBadgeA").classList.add("hidden");
+        document.getElementById("winnerBadgeB").classList.add("hidden");
+
+        document.getElementById("votePromptA").textContent = myChoice ? "已鎖定選擇" : "點擊投 A 票";
+        document.getElementById("votePromptB").textContent = myChoice ? "已鎖定選擇" : "點擊投 B 票";
+      }
+    }
+
+    function startCountdown() {
+      if (countdownTimer) clearInterval(countdownTimer);
+
+      function tick() {
+        if (!currentPoll) return;
+        const diff = new Date(currentPoll.endTime).getTime() - Date.now();
+
+        if (diff <= 0 || currentPoll.status === "CLOSED") {
+          clearInterval(countdownTimer);
+          if (currentPoll.status !== "CLOSED") {
+            currentPoll.status = "CLOSED";
+            renderPollState();
+            showToast("⏰ 時間到！系統已自動鎖定並公布開票結果！");
+            refreshPollData();
+          }
+          return;
+        }
+
+        const hrs = Math.floor(diff / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        const secs = Math.floor((diff % 60000) / 1000);
+        document.getElementById("countdownDisplay").textContent =
+          `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      }
+
+      tick();
+      countdownTimer = setInterval(tick, 1000);
+    }
+
+    // ==========================================
+    // 7. 投票動作 (VOTE)
+    // ==========================================
+    async function castVote(choice) {
+      if (!currentPoll) return;
+      if (currentPoll.status === "CLOSED" || Date.now() >= new Date(currentPoll.endTime).getTime()) {
+        return showToast("🔒 投票已截止開票，無法再投票囉！");
+      }
+
+      const votedKey = "voted_" + currentPoll.pollId;
+      if (localStorage.getItem(votedKey)) {
+        return showToast("🕸️ 你已經投過票囉！靜待倒數結束自動開票。");
+      }
+
+      const cardEl = document.getElementById(choice === "A" ? "cardOptionA" : "cardOptionB");
+      const rect = cardEl.getBoundingClientRect();
+      window.shootWebTo(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+      localStorage.setItem(votedKey, choice);
+      if (choice === "A") currentPoll.votesA += 1;
+      if (choice === "B") currentPoll.votesB += 1;
+      renderPollState();
+      showToast(`🕸️ 已成功投給選項 ${choice}！時間一到將自動開票。`);
+
+      try {
+        if (isDemoMode || localStorage.getItem("demo_poll_" + currentPoll.pollId)) {
+          localStorage.setItem("demo_poll_" + currentPoll.pollId, JSON.stringify(currentPoll));
+          return;
+        }
+
+        await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "vote",
+            pollId: currentPoll.pollId,
+            poll: currentPoll.pollId,
+            choice: choice,
+            option: choice
+          })
+        });
+      } catch (err) {
+        console.error("Vote sync error:", err);
+      }
+    }
+
+    async function refreshPollData() {
+      if (!currentPoll) return;
+      await loadPoll(currentPoll.pollId);
+      showToast("🔄 已同步最新雲端資料");
+    }
+
+    // ==========================================
+    // 8. 右上角隱藏彩蛋：房主提前開票
+    // ==========================================
+    function openAdminModal() {
+      const hasPoll = Boolean(currentPoll);
+      document.getElementById("adminActiveControls").classList.toggle("hidden", !hasPoll);
+      document.getElementById("adminNoPollNotice").classList.toggle("hidden", hasPoll);
+      document.getElementById("adminModal").classList.remove("hidden");
+    }
+
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.add("hidden");
+    }
+
+    async function forceRevealResults() {
+      if (!currentPoll) return;
+      closeAdminModal();
+
+      currentPoll.status = "CLOSED";
+      renderPollState();
+      showToast("⚡ 房主已啟動提前開票！結果正式揭曉！");
+
+      try {
+        if (isDemoMode || localStorage.getItem("demo_poll_" + currentPoll.pollId)) {
+          localStorage.setItem("demo_poll_" + currentPoll.pollId, JSON.stringify(currentPoll));
+          return;
+        }
+
+        await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "close",
+            pollId: currentPoll.pollId,
+            poll: currentPoll.pollId,
+            status: "CLOSED"
+          })
+        });
+        await loadPoll(currentPoll.pollId);
+      } catch (err) {
+        console.error("Close poll error:", err);
+      }
+    }
+
+    function resetLocalVoteForTest() {
+      if (!currentPoll) return;
+      localStorage.removeItem("voted_" + currentPoll.pollId);
+      closeAdminModal();
+      renderPollState();
+      showToast("🧪 已清除本機投票鎖定，可再次測試投票！");
+    }
+
+    // ==========================================
+    // 9. 輔助功能（複製連結、模式切換、提示條）
+    // ==========================================
+    function copyShareLink() {
+      const input = document.getElementById("shareUrlDisplay");
+      input.select();
+      navigator.clipboard?.writeText(input.value);
+      showToast("📋 已複製專屬投票連結！");
+    }
+
+    function toggleDemoMode() {
+      isDemoMode = !isDemoMode;
+      const btn = document.getElementById("demoModeBtn");
+      if (isDemoMode) {
+        btn.textContent = "🧪 本地模擬模式";
+        btn.className = "text-xs font-bold px-2.5 py-1.5 border-2 border-cyan-300 bg-cyan-950/80 text-cyan-200 transition";
+        showToast("已切換為「本地模擬模式」：資料暫存於瀏覽器，適合 CodePen 快速測試。");
+      } else {
+        btn.textContent = "☁️ 雲端 GAS 模式";
+        btn.className = "text-xs font-bold px-2.5 py-1.5 border-2 border-purple-400/70 bg-purple-950/70 text-purple-200 hover:border-white transition";
+        showToast("已切換回「雲端 GAS 模式」：直接連線至 Google Apps Script。");
+      }
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById("toastBanner");
+      document.getElementById("toastText").textContent = msg;
+      banner.classList.remove("hidden");
+    }
+
+    function hideToast() {
+      document.getElementById("toastBanner").classList.add("hidden");
+    }
+  </script>
+</body>
+</html>
